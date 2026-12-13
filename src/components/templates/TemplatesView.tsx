@@ -21,6 +21,7 @@ import { Copy, Pencil, Plus, Trash2 } from "lucide-react";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
+import { SHEET_ON_PHONES } from "@/components/common/dialogSheet";
 import { PageHeader } from "@/components/common/PageHeader";
 import { Surface } from "@/components/ui/surface";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -159,11 +160,11 @@ export function TemplatesView({ templates }: { templates: Template[] }) {
         </Stack>
       </Stack>
 
-      <Dialog.Root open={!!draft} onOpenChange={(e) => !e.open && setDraft(null)} size={{ base: "full", md: "lg" }}>
+      <Dialog.Root open={!!draft} onOpenChange={(e) => !e.open && setDraft(null)} size="lg" placement="center" scrollBehavior="inside">
         <Portal>
           <Dialog.Backdrop />
           <Dialog.Positioner>
-            <Dialog.Content>
+            <Dialog.Content {...SHEET_ON_PHONES}>
               <Dialog.Header>
                 <Dialog.Title>{draft?.id ? "Edit template" : "New template"}</Dialog.Title>
               </Dialog.Header>
