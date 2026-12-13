@@ -1,12 +1,13 @@
 "use client";
 
-import { Box, Grid, IconButton, Stack, Text } from "@chakra-ui/react";
+import { SubmitIconButton } from "@/components/common/Pending";
+import { Box, Grid, Stack, Text } from "@chakra-ui/react";
 import { Plus } from "lucide-react";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
 import { createSession } from "@/server/actions/sessions";
 import { AccountMenu } from "./AccountMenu";
-import { isActive, NAV } from "./nav";
+import { isActive, NAV, NavIcon } from "./nav";
 
 /** Bottom tab bar for phones: sections, a central new-session button and the account menu. */
 export function MobileNav({ userEmail }: { userEmail: string }) {
@@ -18,7 +19,7 @@ export function MobileNav({ userEmail }: { userEmail: string }) {
     return (
       <NextLink key={href} href={href} aria-current={active ? "page" : undefined}>
         <Stack gap="0.5" align="center" py="1.5" color={active ? "brand.fg" : "fg.muted"}>
-          <Icon size={21} strokeWidth={active ? 2.25 : 1.75} />
+          <NavIcon icon={Icon} active={active} size={21} />
           <Text textStyle="2xs" fontWeight={active ? "semibold" : "medium"}>
             {label}
           </Text>
@@ -42,9 +43,9 @@ export function MobileNav({ userEmail }: { userEmail: string }) {
         {item(sessions)}
         {item(patients)}
         <form action={createSession} style={{ display: "grid", placeItems: "center" }}>
-          <IconButton type="submit" aria-label="New session" size="lg" rounded="full" shadow="md">
+          <SubmitIconButton aria-label="New session" size="lg" rounded="full" shadow="md">
             <Plus />
-          </IconButton>
+          </SubmitIconButton>
         </form>
         {item(templates)}
         <Box display="grid" placeItems="center">

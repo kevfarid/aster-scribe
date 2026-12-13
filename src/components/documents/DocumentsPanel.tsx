@@ -1,7 +1,8 @@
 "use client";
 
-import { Box, Button, EmptyState, Flex, HStack, Stack, Tabs, Text, VStack } from "@chakra-ui/react";
+import { Box, Button, EmptyState, Flex, HStack, Spinner, Stack, Tabs, Text, VStack } from "@chakra-ui/react";
 import { FileText, Lock, Sparkles } from "lucide-react";
+import { TextSkeleton } from "@/components/common/Pending";
 import type { Template } from "@/lib/types";
 import { DocumentEditor } from "./DocumentEditor";
 import type { DocumentsState } from "./useDocuments";
@@ -20,7 +21,7 @@ export function DocumentsPanel({
   defaultLanguage: "en" | "es";
   onCreate: () => void;
 }) {
-  const { documents, active, activeId, streaming } = docs;
+  const { documents, active, activeId, streaming, generating } = docs;
   const systemTemplates = templates.filter((t) => !t.user_id);
 
   return (
@@ -43,7 +44,9 @@ export function DocumentsPanel({
       )}
 
       <Box flex="1" minH="0">
-        {active ? (
+        {generating && generating.phase === "preparing" ? (
+          <GeneratingState title={generating.title} />
+        ) : active ? (
           <DocumentEditor
             key={active.id}
             document={active}
@@ -71,7 +74,9 @@ export function DocumentsPanel({
                     key={t.id}
                     variant="outline"
                     justifyContent="space-between"
-                    disabled={!hasSource || !!streaming}
+                    disabled={!hasSource || !!generating}
+                    loading={generating?.templateId === t.id}
+                    loadingText={t.name}
                     onClick={() =>
                       docs.generate({
                         templateId: t.id,
@@ -87,7 +92,7 @@ export function DocumentsPanel({
                     </Text>
                   </Button>
                 ))}
-                <Button variant="ghost" size="sm" onClick={onCreate} disabled={!hasSource || !!streaming}>
+                <Button variant="ghost" size="sm" onClick={onCreate} disabled={!hasSource || !!generating}>
                   More options and custom templates
                 </Button>
               </Stack>
@@ -96,5 +101,32 @@ export function DocumentsPanel({
         )}
       </Box>
     </Flex>
+  );
+}
+
+/** Shown from the click until the first words stream in. */
+function GeneratingState({ title }: { title: string }) {
+  return (
+    <Stack gap="6" maxW="3xl" mx="auto" px={{ base: "4", md: "10" }} py={{ base: "6", md: "10" }} aria-live="polite" aria-busy>
+      <HStack gap="3">
+        <Spinner size="sm" color="brand.fg" />
+        <Stack gap="0">
+          <Text fontWeight="semibold">Creating {title}</Text>
+          <Text textStyle="sm" color="fg.muted">
+            Reading the transcript and your context, then drafting. This usually takes a few seconds.
+          </Text>
+        </Stack>
+      </HStack>
+      <Stack gap="8">
+        <Stack gap="3">
+          <Box h="4" w="32" bg="bg.emphasized" rounded="sm" />
+          <TextSkeleton lines={4} />
+        </Stack>
+        <Stack gap="3">
+          <Box h="4" w="24" bg="bg.emphasized" rounded="sm" />
+          <TextSkeleton lines={3} />
+        </Stack>
+      </Stack>
+    </Stack>
   );
 }

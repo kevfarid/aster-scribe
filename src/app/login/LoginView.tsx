@@ -1,6 +1,7 @@
 "use client";
 
-import { Alert, Box, Button, Center, Heading, HStack, Separator, Stack, Text } from "@chakra-ui/react";
+import { SubmitButton } from "@/components/common/Pending";
+import { Alert, Box, Center, Heading, HStack, Separator, Stack, Text } from "@chakra-ui/react";
 import { FlaskConical, ShieldCheck } from "lucide-react";
 import { MOCK_MODE } from "@/lib/env";
 import { signInDemo } from "@/server/actions/auth";
@@ -39,9 +40,9 @@ export function LoginView() {
                 </Alert.Content>
               </Alert.Root>
               <form action={signInDemo}>
-                <Button type="submit" size="lg" w="full">
+                <SubmitButton size="lg" w="full" loadingText="Opening demo…">
                   Enter demo workspace
-                </Button>
+                </SubmitButton>
               </form>
               <HStack gap="3" color="fg.subtle" textStyle="xs">
                 <Separator flex="1" />

@@ -43,6 +43,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import { Tooltip } from "@/components/ui/tooltip";
+import { TextSkeleton } from "@/components/common/Pending";
 import { toaster } from "@/components/ui/toaster";
 import { useDebouncedCallback } from "@/hooks/useDebouncedCallback";
 import { copyRich, downloadHtml, downloadText, downloadWord, printDocument } from "@/lib/export";
@@ -94,6 +95,7 @@ export function DocumentEditor({
   const [historyOpen, setHistoryOpen] = useState(false);
   const [finalizeOpen, setFinalizeOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
+  const [reopening, setReopening] = useState(false);
   const abortRef = useRef<AbortController | null>(null);
   const commandInputRef = useRef<HTMLInputElement>(null);
 
@@ -314,8 +316,11 @@ export function DocumentEditor({
               size="sm"
               variant="outline"
               ms="1"
+              loading={reopening}
               onClick={async () => {
+                setReopening(true);
                 const res = await reopenDocument(doc.id);
+                setReopening(false);
                 if (!res.ok) return toaster.error({ title: "Could not reopen", description: res.error });
                 onDocumentChange({ status: "draft", finalized_at: null });
               }}
@@ -398,11 +403,12 @@ export function DocumentEditor({
           }}
         >
           {streaming && (
-            <HStack gap="2" color="brand.fg" textStyle="xs" mb="4">
+            <HStack gap="2" color="brand.fg" textStyle="xs" mb="4" aria-live="polite">
               <Spinner size="xs" />
               <Text>Drafting from the consultation…</Text>
             </HStack>
           )}
+          {streaming && !streamingHtml && <TextSkeleton lines={5} />}
           <EditorContent editor={editor} />
           {editor && (
             <BubbleMenu

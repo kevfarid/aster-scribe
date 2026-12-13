@@ -2,7 +2,23 @@
 
 import { Box, Center, Flex, Skeleton, Spinner, Stack } from "@chakra-ui/react";
 
+/** Route-level fallback for list pages (sessions, patients, templates). */
 export function PageLoading() {
+  return (
+    <Box maxW="5xl" mx="auto" px={{ base: "4", md: "6" }} py={{ base: "6", md: "10" }} aria-busy aria-label="Loading">
+      <Skeleton h="8" w="40" />
+      <Skeleton h="4" w={{ base: "64", md: "96" }} mt="3" />
+      <Skeleton h="10" mt="6" rounded="lg" />
+      <Stack gap="2" mt="5">
+        {Array.from({ length: 6 }, (_, i) => (
+          <Skeleton key={i} h="12" rounded="lg" />
+        ))}
+      </Stack>
+    </Box>
+  );
+}
+
+export function CenteredSpinner() {
   return (
     <Center h="full" minH="60vh">
       <Spinner color="fg.subtle" />
@@ -33,7 +49,7 @@ export function ShellSkeleton() {
       </Box>
       <Box flex="1" py={{ base: "0", md: "2" }} pe={{ base: "0", md: "2" }}>
         <Box h="full" bg="bg.panel" rounded={{ base: "none", md: "2xl" }} borderWidth={{ base: "0", md: "1px" }} borderColor="border.muted">
-          <PageLoading />
+          <CenteredSpinner />
         </Box>
       </Box>
     </Flex>

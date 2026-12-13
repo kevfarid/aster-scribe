@@ -12,6 +12,8 @@ export function useDocuments(session: Session, initialDocuments: ClinicalDocumen
   const [documents, setDocuments] = useState(initialDocuments);
   const [activeId, setActiveId] = useState<string | null>(initialDocuments.at(-1)?.id ?? null);
   const [streaming, setStreaming] = useState<{ id: string; html: string } | null>(null);
+  /** Set from the click until the stream ends, so feedback shows before the first token. */
+  const [generating, setGenerating] = useState<{ templateId: string; title: string; phase: "preparing" | "drafting" } | null>(null);
   const generatingRef = useRef(false);
 
   const active = documents.find((d) => d.id === activeId) ?? null;
@@ -28,6 +30,7 @@ export function useDocuments(session: Session, initialDocuments: ClinicalDocumen
   const generate = async (req: NewDocumentRequest) => {
     if (generatingRef.current) return;
     generatingRef.current = true;
+    setGenerating({ templateId: req.templateId, title: req.title, phase: "preparing" });
     let docId: string | null = null;
     let html = "";
     try {
@@ -54,6 +57,7 @@ export function useDocuments(session: Session, initialDocuments: ClinicalDocumen
             setDocuments((ds) => [...ds, stub]);
             setActiveId(docId);
             setStreaming({ id: docId, html: "" });
+            setGenerating((g) => (g ? { ...g, phase: "drafting" } : g));
           },
           onText: (text) => {
             html = markdownToHtml(text);
@@ -70,11 +74,12 @@ export function useDocuments(session: Session, initialDocuments: ClinicalDocumen
       if (docId) patch(docId, { content_html: html });
     } finally {
       setStreaming(null);
+      setGenerating(null);
       generatingRef.current = false;
     }
   };
 
-  return { documents, active, activeId, setActiveId, streaming, generate, patch, remove };
+  return { documents, active, activeId, setActiveId, streaming, generating, generate, patch, remove };
 }
 
 export type DocumentsState = ReturnType<typeof useDocuments>;

@@ -1,6 +1,6 @@
 "use client";
 
-import { Badge, Box, Collapsible, Editable, HStack, Menu, NativeSelect, Portal, Stack, Text } from "@chakra-ui/react";
+import { Badge, Box, Collapsible, Editable, HStack, Menu, NativeSelect, Portal, Spinner, Stack, Text } from "@chakra-ui/react";
 import {
   CalendarDays,
   ChevronDown,
@@ -214,9 +214,22 @@ export function SessionDetailsPanel({
       </PanelCard>
 
       <PanelCard title="Notes">
-        <ActionRow icon={<LayoutTemplate size={15} />} onClick={onCreateNote} disabled={!hasSource || !!docs.streaming}>
+        <ActionRow icon={<LayoutTemplate size={15} />} onClick={onCreateNote} disabled={!hasSource || !!docs.generating}>
           Create from a template
         </ActionRow>
+        {docs.generating?.phase === "preparing" && (
+          <HStack gap="2.5" minH="8" textStyle="sm" color="fg.muted" aria-live="polite">
+            <Box w="4" display="grid" placeItems="center">
+              <Spinner size="xs" color="brand.fg" />
+            </Box>
+            <Text truncate flex="1">
+              {docs.generating.title}
+            </Text>
+            <Text textStyle="xs" flexShrink={0}>
+              Preparing…
+            </Text>
+          </HStack>
+        )}
         {docs.documents.map((d) => (
           <ActionRow
             key={d.id}
@@ -227,7 +240,15 @@ export function SessionDetailsPanel({
             <HStack justify="space-between" gap="2">
               <Text truncate>{d.title}</Text>
               <Text textStyle="xs" color={d.status === "final" ? "green.fg" : "fg.subtle"} flexShrink={0}>
-                {docs.streaming?.id === d.id ? "Drafting…" : d.status === "final" ? "Final" : "Draft"}
+                {docs.streaming?.id === d.id ? (
+                  <HStack as="span" gap="1" color="brand.fg">
+                    <Spinner size="xs" /> Drafting…
+                  </HStack>
+                ) : d.status === "final" ? (
+                  "Final"
+                ) : (
+                  "Draft"
+                )}
               </Text>
             </HStack>
           </ActionRow>

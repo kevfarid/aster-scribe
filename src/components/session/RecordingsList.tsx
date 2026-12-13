@@ -29,6 +29,7 @@ export function RecordingsList({
   busy: boolean;
 }) {
   const [urls, setUrls] = useState<Record<string, string>>({});
+  const [loadingId, setLoadingId] = useState<string | null>(null);
   const [toDelete, setToDelete] = useState<Recording | null>(null);
 
   if (recordings.length === 0) {
@@ -40,7 +41,9 @@ export function RecordingsList({
   }
 
   const play = async (r: Recording) => {
+    setLoadingId(r.id);
     const res = await getRecordingUrl(r.id);
+    setLoadingId(null);
     if (!res.ok || !res.data) return toaster.error({ title: "Could not load audio", description: res.ok ? "" : res.error });
     setUrls((u) => ({ ...u, [r.id]: res.data! }));
   };
@@ -78,7 +81,7 @@ export function RecordingsList({
               )}
               {!urls[r.id] && (
                 <Tooltip content="Play">
-                  <IconButton aria-label="Play recording" size="xs" variant="ghost" onClick={() => play(r)}>
+                  <IconButton aria-label="Play recording" size="xs" variant="ghost" onClick={() => play(r)} loading={loadingId === r.id}>
                     <Play />
                   </IconButton>
                 </Tooltip>

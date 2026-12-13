@@ -19,6 +19,7 @@ import { useRef, useState } from "react";
 import { DocumentsPanel } from "@/components/documents/DocumentsPanel";
 import { NewDocumentDialog, type NewDocumentRequest } from "@/components/documents/NewDocumentDialog";
 import { useDocuments } from "@/components/documents/useDocuments";
+import { ProgressBar } from "@/components/common/Pending";
 import { usePersistedToggle, useShell } from "@/components/shell/ShellContext";
 import { toaster } from "@/components/ui/toaster";
 import { Tooltip } from "@/components/ui/tooltip";
@@ -82,7 +83,8 @@ export function SessionWorkspace(props: SessionWorkspaceProps) {
     transcripts.some((t) => t.segments.length > 0) ||
     session.context.trim().length > 0 ||
     session.observations.trim().length > 0;
-  const canCreate = hasSource && !docs.streaming;
+  const canCreate = hasSource && !docs.generating;
+  const working = !!docs.generating || scribe.busy;
 
   const save = async (patch: SessionPatch) => {
     const prev = session;
@@ -153,7 +155,15 @@ export function SessionWorkspace(props: SessionWorkspaceProps) {
 
   const createButton = (
     <Tooltip content={hasSource ? "Create a note from a template" : "Transcribe or add context first"}>
-      <Button size="sm" ms="1" onClick={() => setCreateOpen(true)} disabled={!canCreate} aria-label="Create note" px={{ base: "2.5", md: "3" }}>
+      <Button
+        size="sm"
+        ms="1"
+        onClick={() => setCreateOpen(true)}
+        disabled={!canCreate}
+        loading={!!docs.generating}
+        aria-label="Create note"
+        px={{ base: "2.5", md: "3" }}
+      >
         <Plus />
         <Box as="span" hideBelow="md">
           Create
@@ -225,11 +235,14 @@ export function SessionWorkspace(props: SessionWorkspaceProps) {
           rounded={{ base: "none", md: "2xl" }}
           borderWidth={{ base: "0", md: "1px" }}
           borderColor="border.muted"
-          overflowY="auto"
+          overflow="hidden"
           position="relative"
           display="flex"
           flexDirection="column"
+          aria-busy={working}
         >
+          <ProgressBar active={working} />
+          <Box flex="1" minH="0" overflowY="auto" display="flex" flexDirection="column">
           <Box flex="1" display={tab === "context" ? "block" : "none"}>
             <Box maxW="3xl" mx="auto" px={{ base: "4", md: "8" }} py={{ base: "6", md: "10" }}>
               <ContextPanel session={session} onSessionChange={setSession} />
@@ -261,6 +274,7 @@ export function SessionWorkspace(props: SessionWorkspaceProps) {
               </Button>
             </Box>
           )}
+          </Box>
         </Box>
 
         {panelVisible && (

@@ -1,10 +1,11 @@
 "use client";
 
-import { Badge, Box, Button, Container, EmptyState, HStack, Input, InputGroup, Stack, Table, Text, VStack } from "@chakra-ui/react";
+import { SubmitButton } from "@/components/common/Pending";
+import { Badge, Box, Container, Spinner, EmptyState, HStack, Input, InputGroup, Stack, Table, Text, VStack } from "@chakra-ui/react";
 import { History, Plus, Search } from "lucide-react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { SessionRow } from "@/components/shell/SessionList";
 import { Surface } from "@/components/ui/surface";
@@ -15,6 +16,13 @@ import { createSession } from "@/server/actions/sessions";
 export function SessionHistory({ sessions, query }: { sessions: SessionListItem[]; query: string }) {
   const router = useRouter();
   const [value, setValue] = useState(query);
+  const [navPending, startNav] = useTransition();
+  const [target, setTarget] = useState<string | null>(null);
+  const go = (href: string) => {
+    setTarget(href);
+    startNav(() => router.push(href));
+  };
+  const searching = navPending && target?.startsWith("/sessions?") === true;
 
   return (
     <Container maxW="5xl" py={{ base: "6", md: "10" }}>
@@ -23,9 +31,9 @@ export function SessionHistory({ sessions, query }: { sessions: SessionListItem[
         description="Every consultation with its recordings, transcript, context and documents."
         actions={
           <form action={createSession}>
-            <Button type="submit" size="sm">
+            <SubmitButton size="sm" loadingText="Creating…">
               <Plus /> New session
-            </Button>
+            </SubmitButton>
           </form>
         }
       />
@@ -33,10 +41,14 @@ export function SessionHistory({ sessions, query }: { sessions: SessionListItem[
       <form
         onSubmit={(e) => {
           e.preventDefault();
-          router.push(value.trim() ? `/sessions?q=${encodeURIComponent(value.trim())}` : "/sessions");
+          go(value.trim() ? `/sessions?q=${encodeURIComponent(value.trim())}` : "/sessions?");
         }}
       >
-        <InputGroup startElement={<Search size={16} />} mb="5">
+        <InputGroup
+          startElement={<Search size={16} />}
+          endElement={searching ? <Spinner size="sm" color="brand.fg" /> : undefined}
+          mb="5"
+        >
           <Input
             value={value}
             onChange={(e) => setValue(e.target.value)}
@@ -83,11 +95,19 @@ export function SessionHistory({ sessions, query }: { sessions: SessionListItem[
             </Table.Header>
             <Table.Body>
               {sessions.map((s) => (
-                <Table.Row key={s.id} cursor="pointer" onClick={() => router.push(`/sessions/${s.id}`)}>
+                <Table.Row
+                  key={s.id}
+                  cursor="pointer"
+                  onClick={() => go(`/sessions/${s.id}`)}
+                  opacity={navPending && target === `/sessions/${s.id}` ? 0.6 : 1}
+                >
                   <Table.Cell>
-                    <NextLink href={`/sessions/${s.id}`} onClick={(e) => e.stopPropagation()}>
-                      <Text fontWeight="medium">{s.title}</Text>
-                    </NextLink>
+                    <HStack gap="2">
+                      <NextLink href={`/sessions/${s.id}`} onClick={(e) => e.stopPropagation()}>
+                        <Text fontWeight="medium">{s.title}</Text>
+                      </NextLink>
+                      {navPending && target === `/sessions/${s.id}` && <Spinner size="xs" color="brand.fg" />}
+                    </HStack>
                   </Table.Cell>
                   <Table.Cell color="fg.muted">{s.patient?.full_name ?? "—"}</Table.Cell>
                   <Table.Cell color="fg.muted">{formatDateTime(s.created_at)}</Table.Cell>

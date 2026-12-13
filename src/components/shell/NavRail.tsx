@@ -1,6 +1,7 @@
 "use client";
 
-import { Badge, Box, IconButton, Stack, Text } from "@chakra-ui/react";
+import { SubmitIconButton } from "@/components/common/Pending";
+import { Badge, Box, Stack, Text } from "@chakra-ui/react";
 import { Plus } from "lucide-react";
 import NextLink from "next/link";
 import { usePathname } from "next/navigation";
@@ -9,7 +10,7 @@ import { Tooltip } from "@/components/ui/tooltip";
 import { MOCK_MODE } from "@/lib/env";
 import { createSession } from "@/server/actions/sessions";
 import { AccountMenu } from "./AccountMenu";
-import { isActive, NAV } from "./nav";
+import { isActive, NAV, NavIcon } from "./nav";
 
 /** Narrow app rail (tablet and up): brand, new session, sections and the account menu. */
 export function NavRail({ userEmail }: { userEmail: string }) {
@@ -23,9 +24,9 @@ export function NavRail({ userEmail }: { userEmail: string }) {
 
       <form action={createSession}>
         <Tooltip content="New session" positioning={{ placement: "right" }}>
-          <IconButton type="submit" aria-label="New session" size="lg" rounded="xl">
+          <SubmitIconButton aria-label="New session" size="lg" rounded="xl">
             <Plus />
-          </IconButton>
+          </SubmitIconButton>
         </Tooltip>
       </form>
 
@@ -44,7 +45,7 @@ export function NavRail({ userEmail }: { userEmail: string }) {
                   transition="background 0.15s"
                   _groupHover={{ bg: active ? "bg.emphasized" : "bg.muted" }}
                 >
-                  <Icon size={19} strokeWidth={active ? 2.25 : 1.75} />
+                  <NavIcon icon={Icon} active={active} size={19} />
                 </Box>
                 <Text textStyle="2xs" fontWeight={active ? "semibold" : "medium"}>
                   {label}

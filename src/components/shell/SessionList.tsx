@@ -1,10 +1,12 @@
 "use client";
 
-import { Avatar, Box, Button, Collapsible, Flex, HStack, IconButton, Input, Stack, Text } from "@chakra-ui/react";
+import { SubmitButton } from "@/components/common/Pending";
+import { Avatar, Box, Collapsible, Flex, HStack, IconButton, Input, InputGroup, Spinner, Stack, Text } from "@chakra-ui/react";
 import { ChevronDown, PanelLeftClose, Plus, Search, UserRound, X } from "lucide-react";
 import NextLink from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useLinkStatus } from "next/link";
+import { useMemo, useState, useTransition } from "react";
 import { Tooltip } from "@/components/ui/tooltip";
 import { dayGroup, formatShortDate, formatTime } from "@/lib/format";
 import type { SessionListItem } from "@/lib/types";
@@ -44,6 +46,7 @@ export function SessionList({ sessions }: { sessions: SessionListItem[] }) {
   const { toggleList } = useShell();
   const [searching, setSearching] = useState(false);
   const [query, setQuery] = useState("");
+  const [searchPending, startSearch] = useTransition();
 
   const groups = useMemo(() => {
     const q = query.trim().toLowerCase();
@@ -80,9 +83,10 @@ export function SessionList({ sessions }: { sessions: SessionListItem[] }) {
             onSubmit={(e) => {
               e.preventDefault();
               const q = query.trim();
-              router.push(q ? `/sessions?q=${encodeURIComponent(q)}` : "/sessions");
+              startSearch(() => router.push(q ? `/sessions?q=${encodeURIComponent(q)}` : "/sessions"));
             }}
           >
+            <InputGroup endElement={searchPending ? <Spinner size="xs" color="brand.fg" /> : undefined}>
             <Input
               autoFocus
               size="sm"
@@ -97,12 +101,13 @@ export function SessionList({ sessions }: { sessions: SessionListItem[] }) {
                 }
               }}
             />
+            </InputGroup>
           </form>
         ) : (
           <form action={createSession} style={{ flex: 1 }}>
-            <Button type="submit" size="md" w="full" justifyContent="flex-start">
+            <SubmitButton size="md" w="full" justifyContent="flex-start" loadingText="Creating…">
               <Plus /> New session
-            </Button>
+            </SubmitButton>
           </form>
         )}
         <Tooltip content={searching ? "Close search" : "Search sessions"}>
@@ -182,9 +187,7 @@ export function SessionRow({ session: s, active }: { session: SessionListItem; a
             <Text textStyle="sm" fontWeight="medium" color={s.patient ? "fg" : "fg.muted"} truncate>
               {s.patient?.full_name ?? "Add patient"}
             </Text>
-            <Text textStyle="xs" color="fg.muted" flexShrink={0} fontVariantNumeric="tabular-nums">
-              {formatTime(s.created_at)}
-            </Text>
+            <RowTime iso={s.created_at} />
           </HStack>
           <HStack justify="space-between" gap="2">
             <Text textStyle="xs" color="fg.muted" truncate>
@@ -197,5 +200,17 @@ export function SessionRow({ session: s, active }: { session: SessionListItem; a
         </Stack>
       </HStack>
     </NextLink>
+  );
+}
+
+/** Time of the session; a spinner while the row's navigation is pending. */
+function RowTime({ iso }: { iso: string }) {
+  const { pending } = useLinkStatus();
+  return pending ? (
+    <Spinner size="xs" color="brand.fg" flexShrink={0} />
+  ) : (
+    <Text textStyle="xs" color="fg.muted" flexShrink={0} fontVariantNumeric="tabular-nums">
+      {formatTime(iso)}
+    </Text>
   );
 }

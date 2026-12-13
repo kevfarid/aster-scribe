@@ -1,5 +1,6 @@
 "use client";
 
+import { SubmitButton } from "@/components/common/Pending";
 import { Badge, Box, Button, Container, DataList, HStack, Stack, Text } from "@chakra-ui/react";
 import { ArrowLeft, Pencil, Plus, Trash2 } from "lucide-react";
 import NextLink from "next/link";
@@ -41,9 +42,9 @@ export function PatientDetail({ patient, sessions }: { patient: Patient; session
             </Button>
             <form action={createSession}>
               <input type="hidden" name="patientId" value={patient.id} />
-              <Button size="sm" type="submit">
+              <SubmitButton size="sm" loadingText="Creating…">
                 <Plus /> New session
-              </Button>
+              </SubmitButton>
             </form>
           </HStack>
         }

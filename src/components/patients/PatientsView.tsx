@@ -1,10 +1,10 @@
 "use client";
 
-import { Badge, Button, Container, EmptyState, HStack, Input, InputGroup, Stack, Table, Text, VStack } from "@chakra-ui/react";
+import { Badge, Button, Container, Spinner, EmptyState, HStack, Input, InputGroup, Stack, Table, Text, VStack } from "@chakra-ui/react";
 import { FlaskConical, Plus, Search, Users } from "lucide-react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useState, useTransition } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { PatientAvatar } from "@/components/shell/SessionList";
 import { Surface } from "@/components/ui/surface";
@@ -16,6 +16,8 @@ import { PatientFormDialog } from "./PatientFormDialog";
 
 export function PatientsView({ patients, sessionCounts }: { patients: Patient[]; sessionCounts: Record<string, number> }) {
   const router = useRouter();
+  const [navPending, startNav] = useTransition();
+  const [target, setTarget] = useState<string | null>(null);
   const [query, setQuery] = useState("");
   const [formOpen, setFormOpen] = useState(false);
   const [seeding, setSeeding] = useState(false);
@@ -124,10 +126,19 @@ export function PatientsView({ patients, sessionCounts }: { patients: Patient[];
             </Table.Header>
             <Table.Body>
               {filtered.map((p) => (
-                <Table.Row key={p.id} cursor="pointer" onClick={() => router.push(`/patients/${p.id}`)}>
+                <Table.Row
+                  key={p.id}
+                  cursor="pointer"
+                  onClick={() => {
+                    setTarget(p.id);
+                    startNav(() => router.push(`/patients/${p.id}`));
+                  }}
+                  opacity={navPending && target === p.id ? 0.6 : 1}
+                >
                   <Table.Cell>
                     <HStack gap="2">
                       <Text fontWeight="medium">{p.full_name}</Text>
+                      {navPending && target === p.id && <Spinner size="xs" color="brand.fg" />}
                       {p.is_synthetic && (
                         <Badge size="xs" variant="subtle" colorPalette="orange">
                           Synthetic

@@ -3,6 +3,7 @@
 import { Box, Button, CloseButton, HStack, IconButton, Input, InputGroup, Spinner, Stack, Text } from "@chakra-ui/react";
 import { ArrowUp, RotateCw, Sparkles } from "lucide-react";
 import { useState, type RefObject } from "react";
+import { TextSkeleton } from "@/components/common/Pending";
 import { markdownToHtml } from "@/lib/markdown";
 import { editorContentStyles } from "./editorStyles";
 
@@ -85,9 +86,12 @@ export function AiResultPanel({
         ) : run.markdown ? (
           <Box css={editorContentStyles} dangerouslySetInnerHTML={{ __html: markdownToHtml(run.markdown) }} />
         ) : (
-          <Text color="fg.muted" textStyle="sm">
-            Thinking…
-          </Text>
+          <Stack gap="3" aria-live="polite">
+            <Text color="fg.muted" textStyle="sm">
+              Thinking…
+            </Text>
+            <TextSkeleton lines={3} />
+          </Stack>
         )}
       </Box>
       <HStack px="4" py="2.5" justify="space-between" borderTopWidth="1px" borderColor="border.muted">

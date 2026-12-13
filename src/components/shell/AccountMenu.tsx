@@ -3,6 +3,7 @@
 import { Avatar, Box, IconButton, Menu, Portal, Text } from "@chakra-ui/react";
 import { LogOut, Moon, Sun } from "lucide-react";
 import { useColorMode } from "@/components/ui/color-mode";
+import { toaster } from "@/components/ui/toaster";
 import { signOut } from "@/server/actions/auth";
 
 /** Avatar button with the signed-in email, theme switch and sign out. */
@@ -33,7 +34,13 @@ export function AccountMenu({ userEmail, placement }: { userEmail: string; place
               {colorMode === "dark" ? <Sun size={14} /> : <Moon size={14} />}
               {colorMode === "dark" ? "Light mode" : "Dark mode"}
             </Menu.Item>
-            <Menu.Item value="signout" onClick={() => void signOut()}>
+            <Menu.Item
+              value="signout"
+              onClick={() => {
+                toaster.create({ type: "loading", title: "Signing out…" });
+                void signOut();
+              }}
+            >
               <LogOut size={14} /> Sign out
             </Menu.Item>
           </Menu.Content>
