@@ -89,7 +89,7 @@ function IdleState({ scribe }: { scribe: ScribeState }) {
   return (
     <CenterMessage icon={<AudioLines size={40} strokeWidth={1.5} />} title="Ready to transcribe">
       <Text color="fg.muted" textStyle="sm" maxW="sm">
-        Press Transcribe to record the consultation, or upload an audio file. The transcript appears here when you end
+        Press Transcribe to record the consultation, or upload an audio file from its menu. The transcript appears here when you end
         the recording.
       </Text>
       {!scribe.hasConsent && (
@@ -98,7 +98,7 @@ function IdleState({ scribe }: { scribe: ScribeState }) {
           <Text>You will be asked to confirm patient consent first.</Text>
         </HStack>
       )}
-      <HStack gap="2" mt="2">
+      <HStack gap="2" mt="2" hideBelow="md">
         <Button colorPalette="green" onClick={scribe.start}>
           <AudioLines /> Transcribe
         </Button>

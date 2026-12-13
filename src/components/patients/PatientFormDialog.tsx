@@ -51,7 +51,7 @@ export function PatientFormDialog({
                     <Field.Label>Full name</Field.Label>
                     <Input name="full_name" defaultValue={patient?.full_name} size="sm" autoFocus />
                   </Field.Root>
-                  <SimpleGrid columns={2} gap="4">
+                  <SimpleGrid columns={{ base: 1, sm: 2 }} gap="4">
                     <Field.Root>
                       <Field.Label>Date of birth</Field.Label>
                       <Input name="date_of_birth" type="date" defaultValue={patient?.date_of_birth ?? ""} size="sm" />

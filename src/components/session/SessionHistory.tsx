@@ -1,11 +1,12 @@
 "use client";
 
-import { Badge, Box, Button, Container, EmptyState, HStack, Input, InputGroup, Table, Text, VStack } from "@chakra-ui/react";
+import { Badge, Box, Button, Container, EmptyState, HStack, Input, InputGroup, Stack, Table, Text, VStack } from "@chakra-ui/react";
 import { History, Plus, Search } from "lucide-react";
 import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
+import { SessionRow } from "@/components/shell/SessionList";
 import { Surface } from "@/components/ui/surface";
 import { formatDateTime, formatDuration, STATUS_META } from "@/lib/format";
 import type { SessionListItem } from "@/lib/types";
@@ -62,14 +63,21 @@ export function SessionHistory({ sessions, query }: { sessions: SessionListItem[
           </EmptyState.Root>
         </Surface>
       ) : (
-        <Surface padding="none" overflow="hidden">
+        <>
+        {/* Phones: compact rows */}
+        <Stack gap="0.5" hideFrom="md" mx="-2">
+          {sessions.map((s) => (
+            <SessionRow key={s.id} session={s} active={false} />
+          ))}
+        </Stack>
+        <Surface padding="none" overflow="hidden" hideBelow="md">
           <Table.Root size="sm" interactive>
             <Table.Header>
               <Table.Row bg="bg.subtle">
                 <Table.ColumnHeader>Session</Table.ColumnHeader>
                 <Table.ColumnHeader>Patient</Table.ColumnHeader>
                 <Table.ColumnHeader>Date</Table.ColumnHeader>
-                <Table.ColumnHeader>Duration</Table.ColumnHeader>
+                <Table.ColumnHeader hideBelow="lg">Duration</Table.ColumnHeader>
                 <Table.ColumnHeader>Status</Table.ColumnHeader>
               </Table.Row>
             </Table.Header>
@@ -83,7 +91,7 @@ export function SessionHistory({ sessions, query }: { sessions: SessionListItem[
                   </Table.Cell>
                   <Table.Cell color="fg.muted">{s.patient?.full_name ?? "—"}</Table.Cell>
                   <Table.Cell color="fg.muted">{formatDateTime(s.created_at)}</Table.Cell>
-                  <Table.Cell color="fg.muted" fontVariantNumeric="tabular-nums">
+                  <Table.Cell color="fg.muted" fontVariantNumeric="tabular-nums" hideBelow="lg">
                     {s.duration_seconds ? formatDuration(s.duration_seconds) : "—"}
                   </Table.Cell>
                   <Table.Cell>
@@ -96,6 +104,7 @@ export function SessionHistory({ sessions, query }: { sessions: SessionListItem[
             </Table.Body>
           </Table.Root>
         </Surface>
+        </>
       )}
       {query && (
         <HStack mt="3">

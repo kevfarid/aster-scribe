@@ -52,7 +52,7 @@ export function NewDocumentDialog({
     <Dialog.Root
       open={open}
       onOpenChange={(e) => onOpenChange(e.open)}
-      size="lg"
+      size={{ base: "full", md: "lg" }}
       scrollBehavior="inside"
       onExitComplete={() => {
         setTitle("");
@@ -103,11 +103,13 @@ export function NewDocumentDialog({
                   />
                 </Field.Root>
 
-                <SimpleGrid columns={{ base: 1, md: 3 }} gap="4">
+                <SimpleGrid columns={{ base: 1, md: 2 }} gap="4">
                   <Field.Root>
                     <Field.Label>Detail</Field.Label>
                     <SegmentGroup.Root
                       size="sm"
+                      w="full"
+                      css={{ "& [data-part=item]": { flex: "1", justifyContent: "center" } }}
                       value={detailLevel}
                       onValueChange={(e) => e.value && setDetailLevel(e.value as DocumentSettings["detailLevel"])}
                     >
@@ -125,6 +127,8 @@ export function NewDocumentDialog({
                     <Field.Label>Style</Field.Label>
                     <SegmentGroup.Root
                       size="sm"
+                      w="full"
+                      css={{ "& [data-part=item]": { flex: "1", justifyContent: "center" } }}
                       value={style}
                       onValueChange={(e) => e.value && setStyle(e.value as DocumentSettings["style"])}
                     >
@@ -142,6 +146,8 @@ export function NewDocumentDialog({
                     <Field.Label>Language</Field.Label>
                     <SegmentGroup.Root
                       size="sm"
+                      w="full"
+                      css={{ "& [data-part=item]": { flex: "1", justifyContent: "center" } }}
                       value={language}
                       onValueChange={(e) => e.value && setLanguage(e.value as DocumentSettings["language"])}
                     >

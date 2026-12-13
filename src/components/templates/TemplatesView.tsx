@@ -159,7 +159,7 @@ export function TemplatesView({ templates }: { templates: Template[] }) {
         </Stack>
       </Stack>
 
-      <Dialog.Root open={!!draft} onOpenChange={(e) => !e.open && setDraft(null)} size="lg">
+      <Dialog.Root open={!!draft} onOpenChange={(e) => !e.open && setDraft(null)} size={{ base: "full", md: "lg" }}>
         <Portal>
           <Dialog.Backdrop />
           <Dialog.Positioner>

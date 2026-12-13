@@ -6,14 +6,16 @@ import { formatDuration } from "@/lib/format";
 import type { ScribeState } from "./useScribe";
 
 /** Toolbar recording controls: start (or upload) when idle; pause, resume and finish while recording. */
-export function RecordControls({ scribe }: { scribe: ScribeState }) {
+export function RecordControls({ scribe, layout = "toolbar" }: { scribe: ScribeState; layout?: "toolbar" | "bar" }) {
   const { rec, active, busy, processing } = scribe;
+  const bar = layout === "bar";
+  const size = bar ? "lg" : "sm";
 
   if (active) {
     const recording = rec.state === "recording";
     return (
-      <HStack gap="2">
-        <HStack gap="2" px="2" textStyle="sm" fontVariantNumeric="tabular-nums" color={recording ? "red.fg" : "fg.muted"}>
+      <HStack gap="2" w={bar ? "full" : undefined}>
+        <HStack gap="2" px="2" flex={bar ? "1" : undefined} textStyle={bar ? "md" : "sm"} fontVariantNumeric="tabular-nums" color={recording ? "red.fg" : "fg.muted"}>
           <Box
             boxSize="2"
             rounded="full"
@@ -25,13 +27,13 @@ export function RecordControls({ scribe }: { scribe: ScribeState }) {
         <IconButton
           aria-label={recording ? "Pause recording" : "Resume recording"}
           variant="outline"
-          size="sm"
+          size={size}
           bg="bg.panel"
           onClick={recording ? rec.pause : rec.resume}
         >
           {recording ? <Pause /> : <Play />}
         </IconButton>
-        <Button variant="outline" size="sm" bg="bg.panel" onClick={() => void scribe.stop()}>
+        <Button variant={bar ? "solid" : "outline"} colorPalette={bar ? "red" : undefined} size={size} bg={bar ? undefined : "bg.panel"} onClick={() => void scribe.stop()}>
           <Square fill="currentColor" /> End
         </Button>
       </HStack>
@@ -39,10 +41,11 @@ export function RecordControls({ scribe }: { scribe: ScribeState }) {
   }
 
   return (
-    <Group attached>
+    <Group attached w={bar ? "full" : undefined}>
       <Button
         colorPalette="green"
-        size="sm"
+        size={size}
+        flex={bar ? "1" : undefined}
         onClick={scribe.start}
         loading={busy}
         loadingText={processing === "uploading" ? "Uploading" : "Transcribing"}
@@ -54,7 +57,7 @@ export function RecordControls({ scribe }: { scribe: ScribeState }) {
           <IconButton
             aria-label="More recording options"
             colorPalette="green"
-            size="sm"
+            size={size}
             disabled={busy}
             borderStartWidth="1px"
             borderStartColor="green.emphasized/50"

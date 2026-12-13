@@ -139,9 +139,17 @@ export function AiCommandBar({
   return (
     <Stack gap="2">
       {scope === "document" && (
-        <HStack gap="1.5" wrap="wrap">
+        <HStack
+          gap="1.5"
+          wrap={{ base: "nowrap", md: "wrap" }}
+          overflowX={{ base: "auto", md: "visible" }}
+          mx={{ base: "-4", md: "0" }}
+          px={{ base: "4", md: "0" }}
+          css={{ scrollbarWidth: "none", "&::-webkit-scrollbar": { display: "none" } }}
+        >
           {DOCUMENT_SUGGESTIONS.map((s) => (
             <Button
+              flexShrink={0}
               key={s.label}
               size="2xs"
               variant="outline"

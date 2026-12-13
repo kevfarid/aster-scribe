@@ -164,7 +164,7 @@ export function SessionList({ sessions }: { sessions: SessionListItem[] }) {
   );
 }
 
-function SessionRow({ session: s, active }: { session: SessionListItem; active: boolean }) {
+export function SessionRow({ session: s, active }: { session: SessionListItem; active: boolean }) {
   return (
     <NextLink href={`/sessions/${s.id}`} aria-current={active ? "page" : undefined}>
       <HStack

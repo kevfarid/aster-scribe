@@ -243,7 +243,7 @@ export function DocumentEditor({
         borderBottomWidth="1px"
         borderColor="border.muted"
       >
-        <HStack gap="3" minW="0" flex="1">
+        <HStack gap="3" minW="0" flex="1" flexBasis={{ base: "full", md: "auto" }}>
           <Editable.Root
             key={doc.title}
             defaultValue={doc.title}
@@ -324,7 +324,10 @@ export function DocumentEditor({
             </Button>
           ) : (
             <Button size="sm" ms="1" onClick={() => setFinalizeOpen(true)} disabled={streaming || ai !== null}>
-              <ShieldCheck /> Review & finalize
+              <ShieldCheck /> Review
+              <Box as="span" hideBelow="sm" ms="-1">
+                & finalize
+              </Box>
             </Button>
           )}
           <Menu.Root positioning={{ placement: "bottom-end" }}>

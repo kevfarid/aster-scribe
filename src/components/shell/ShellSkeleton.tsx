@@ -12,8 +12,8 @@ export function PageLoading() {
 
 export function ShellSkeleton() {
   return (
-    <Flex h="100dvh" bg="bg.sidebar">
-      <Stack w="20" align="center" py="3" gap="4" flexShrink={0}>
+    <Flex h="100dvh" bg={{ base: "bg.panel", md: "bg.sidebar" }}>
+      <Stack w="20" align="center" py="3" gap="4" flexShrink={0} hideBelow="md">
         <Skeleton boxSize="8" rounded="lg" />
         <Skeleton boxSize="11" rounded="xl" />
         {Array.from({ length: 3 }, (_, i) => (
@@ -31,8 +31,8 @@ export function ShellSkeleton() {
           </Stack>
         </Stack>
       </Box>
-      <Box flex="1" py="2" pe="2">
-        <Box h="full" bg="bg.panel" rounded="2xl" borderWidth="1px" borderColor="border.muted">
+      <Box flex="1" py={{ base: "0", md: "2" }} pe={{ base: "0", md: "2" }}>
+        <Box h="full" bg="bg.panel" rounded={{ base: "none", md: "2xl" }} borderWidth={{ base: "0", md: "1px" }} borderColor="border.muted">
           <PageLoading />
         </Box>
       </Box>

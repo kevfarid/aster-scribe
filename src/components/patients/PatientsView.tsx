@@ -1,10 +1,12 @@
 "use client";
 
-import { Badge, Button, Container, EmptyState, HStack, Input, InputGroup, Table, Text, VStack } from "@chakra-ui/react";
+import { Badge, Button, Container, EmptyState, HStack, Input, InputGroup, Stack, Table, Text, VStack } from "@chakra-ui/react";
 import { FlaskConical, Plus, Search, Users } from "lucide-react";
+import NextLink from "next/link";
 import { useRouter } from "next/navigation";
 import { useMemo, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
+import { PatientAvatar } from "@/components/shell/SessionList";
 import { Surface } from "@/components/ui/surface";
 import { toaster } from "@/components/ui/toaster";
 import { ageFromDob, formatDate } from "@/lib/format";
@@ -72,16 +74,52 @@ export function PatientsView({ patients, sessionCounts }: { patients: Patient[];
           </EmptyState.Root>
         </Surface>
       ) : (
-        <Surface padding="none" overflow="hidden">
+        <>
+        {/* Phones: compact rows */}
+        <Stack gap="0.5" hideFrom="md" mx="-2">
+          {filtered.map((p) => {
+            const age = ageFromDob(p.date_of_birth);
+            const meta = [age !== null ? `${age}y` : null, p.sex && p.sex !== "unknown" ? p.sex : null, p.external_id]
+              .filter(Boolean)
+              .join(" · ");
+            const count = sessionCounts[p.id] ?? 0;
+            return (
+              <NextLink key={p.id} href={`/patients/${p.id}`}>
+                <HStack gap="3" px="3" py="2.5" rounded="lg" _hover={{ bg: "bg.muted" }}>
+                  <PatientAvatar name={p.full_name} />
+                  <Stack gap="0" flex="1" minW="0">
+                    <HStack gap="2" minW="0">
+                      <Text textStyle="sm" fontWeight="medium" truncate>
+                        {p.full_name}
+                      </Text>
+                      {p.is_synthetic && (
+                        <Badge size="xs" variant="subtle" colorPalette="orange">
+                          Synthetic
+                        </Badge>
+                      )}
+                    </HStack>
+                    <Text textStyle="xs" color="fg.muted" truncate textTransform="capitalize">
+                      {meta || "No details"}
+                    </Text>
+                  </Stack>
+                  <Text textStyle="xs" color="fg.subtle" flexShrink={0}>
+                    {count} session{count === 1 ? "" : "s"}
+                  </Text>
+                </HStack>
+              </NextLink>
+            );
+          })}
+        </Stack>
+        <Surface padding="none" overflow="hidden" hideBelow="md">
           <Table.Root size="sm" interactive>
             <Table.Header>
               <Table.Row bg="bg.subtle">
                 <Table.ColumnHeader>Name</Table.ColumnHeader>
                 <Table.ColumnHeader>Age</Table.ColumnHeader>
-                <Table.ColumnHeader>Sex</Table.ColumnHeader>
-                <Table.ColumnHeader>Record #</Table.ColumnHeader>
+                <Table.ColumnHeader hideBelow="lg">Sex</Table.ColumnHeader>
+                <Table.ColumnHeader hideBelow="lg">Record #</Table.ColumnHeader>
                 <Table.ColumnHeader textAlign="end">Sessions</Table.ColumnHeader>
-                <Table.ColumnHeader>Added</Table.ColumnHeader>
+                <Table.ColumnHeader hideBelow="lg">Added</Table.ColumnHeader>
               </Table.Row>
             </Table.Header>
             <Table.Body>
@@ -98,19 +136,20 @@ export function PatientsView({ patients, sessionCounts }: { patients: Patient[];
                     </HStack>
                   </Table.Cell>
                   <Table.Cell color="fg.muted">{ageFromDob(p.date_of_birth) ?? "—"}</Table.Cell>
-                  <Table.Cell color="fg.muted" textTransform="capitalize">
+                  <Table.Cell color="fg.muted" textTransform="capitalize" hideBelow="lg">
                     {p.sex ?? "—"}
                   </Table.Cell>
-                  <Table.Cell color="fg.muted">{p.external_id ?? "—"}</Table.Cell>
+                  <Table.Cell color="fg.muted" hideBelow="lg">{p.external_id ?? "—"}</Table.Cell>
                   <Table.Cell color="fg.muted" textAlign="end">
                     {sessionCounts[p.id] ?? 0}
                   </Table.Cell>
-                  <Table.Cell color="fg.muted">{formatDate(p.created_at)}</Table.Cell>
+                  <Table.Cell color="fg.muted" hideBelow="lg">{formatDate(p.created_at)}</Table.Cell>
                 </Table.Row>
               ))}
             </Table.Body>
           </Table.Root>
         </Surface>
+        </>
       )}
 
       <PatientFormDialog open={formOpen} onOpenChange={setFormOpen} patient={null} onSaved={() => router.refresh()} />

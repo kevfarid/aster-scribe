@@ -10,9 +10,11 @@ import {
   IconButton,
   Portal,
   Separator,
+  Stack,
   useBreakpointValue,
 } from "@chakra-ui/react";
-import { AudioLines, FileText, ListPlus, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus, SlidersHorizontal } from "lucide-react";
+import { AudioLines, ChevronLeft, FileText, ListPlus, PanelLeftOpen, PanelRightClose, PanelRightOpen, Plus, SlidersHorizontal } from "lucide-react";
+import NextLink from "next/link";
 import { useRef, useState } from "react";
 import { DocumentsPanel } from "@/components/documents/DocumentsPanel";
 import { NewDocumentDialog, type NewDocumentRequest } from "@/components/documents/NewDocumentDialog";
@@ -124,82 +126,104 @@ export function SessionWorkspace(props: SessionWorkspaceProps) {
 
   const panelVisible = wide && panelOpen;
 
+  const tabs = (
+    <HStack gap="0.5" role="tablist" aria-label="Session views" w="full" p={{ base: "0.5", md: "0" }} rounded="lg" bg={{ base: "bg.muted", md: "transparent" }}>
+      {TABS.map(({ value, label, icon: Icon }) => {
+        const selected = tab === value;
+        return (
+          <Button
+            key={value}
+            role="tab"
+            aria-selected={selected}
+            size="sm"
+            variant="ghost"
+            flex={{ base: "1", md: "initial" }}
+            color={selected ? "fg" : "fg.muted"}
+            bg={selected ? "bg.panel" : undefined}
+            shadow={selected ? "xs" : undefined}
+            _hover={{ bg: selected ? "bg.panel" : "bg.muted", color: "fg" }}
+            onClick={() => setTab(value)}
+          >
+            <Icon /> {label}
+          </Button>
+        );
+      })}
+    </HStack>
+  );
+
+  const createButton = (
+    <Tooltip content={hasSource ? "Create a note from a template" : "Transcribe or add context first"}>
+      <Button size="sm" ms="1" onClick={() => setCreateOpen(true)} disabled={!canCreate} aria-label="Create note" px={{ base: "2.5", md: "3" }}>
+        <Plus />
+        <Box as="span" hideBelow="md">
+          Create
+        </Box>
+      </Button>
+    </Tooltip>
+  );
+
   return (
     <Flex direction="column" h="full" minH="0">
-      {/* Toolbar */}
-      <HStack h="14" px="2" gap="1" flexShrink={0} overflowX="auto">
-        {!listOpen && (
-          <Tooltip content="Show session list">
-            <IconButton
-              aria-label="Show session list"
-              variant="ghost"
-              size="sm"
-              color="fg.muted"
-              onClick={toggleList}
-              display={{ base: "none", lg: "inline-flex" }}
-            >
-              <PanelLeftOpen />
-            </IconButton>
-          </Tooltip>
-        )}
-        <PatientPicker
-          patients={props.patients}
-          patient={patient}
-          disabled={locked}
-          onChange={(patient_id) => void save({ patient_id })}
-        />
-        <Separator orientation="vertical" h="5" mx="1" borderColor="border" />
-        <HStack gap="0.5" role="tablist" aria-label="Session views">
-          {TABS.map(({ value, label, icon: Icon }) => {
-            const selected = tab === value;
-            return (
-              <Button
-                key={value}
-                role="tab"
-                aria-selected={selected}
-                size="sm"
-                variant="ghost"
-                color={selected ? "fg" : "fg.muted"}
-                bg={selected ? "bg.panel" : undefined}
-                shadow={selected ? "xs" : undefined}
-                _hover={{ bg: selected ? "bg.panel" : "bg.muted", color: "fg" }}
-                onClick={() => setTab(value)}
-              >
-                <Icon /> {label}
-              </Button>
-            );
-          })}
-        </HStack>
-        <Tooltip content={hasSource ? "Create a note from a template" : "Transcribe or add context first"}>
-          <Button size="sm" ms="1" onClick={() => setCreateOpen(true)} disabled={!canCreate}>
-            <Plus /> Create
-          </Button>
-        </Tooltip>
+      {/* Header: one row from md; on phones a compact row plus a tab row */}
+      <Stack gap="0" flexShrink={0} bg={{ base: "bg.panel", md: "transparent" }} borderBottomWidth={{ base: "1px", md: "0" }} borderColor="border.muted">
+        <HStack h={{ base: "12", md: "14" }} px="2" gap="1">
+          <IconButton asChild aria-label="Back to sessions" variant="ghost" size="sm" color="fg.muted" hideFrom="lg">
+            <NextLink href="/sessions">
+              <ChevronLeft />
+            </NextLink>
+          </IconButton>
+          {!listOpen && (
+            <Tooltip content="Show session list">
+              <IconButton aria-label="Show session list" variant="ghost" size="sm" color="fg.muted" onClick={toggleList} hideBelow="lg">
+                <PanelLeftOpen />
+              </IconButton>
+            </Tooltip>
+          )}
+          <Box minW="0" flexShrink={1}>
+            <PatientPicker
+              patients={props.patients}
+              patient={patient}
+              disabled={locked}
+              onChange={(patient_id) => void save({ patient_id })}
+            />
+          </Box>
+          <Separator orientation="vertical" h="5" mx="1" borderColor="border" hideBelow="md" />
+          <Box hideBelow="md">{tabs}</Box>
+          <Box hideBelow="md">{createButton}</Box>
 
-        <HStack gap="2" ms="auto" ps="3">
-          <RecordControls scribe={scribe} />
-          <Tooltip content={panelVisible || drawerOpen ? "Hide details" : "Show details"}>
-            <IconButton
-              aria-label="Toggle session details"
-              variant="ghost"
-              size="sm"
-              color="fg.muted"
-              onClick={() => (wide ? togglePanel() : setDrawerOpen(true))}
-            >
-              {panelVisible ? <PanelRightClose /> : <PanelRightOpen />}
-            </IconButton>
-          </Tooltip>
+          <HStack gap="2" ms="auto" ps="2" flexShrink={0}>
+            <Box hideBelow="md">
+              <RecordControls scribe={scribe} />
+            </Box>
+            <Tooltip content={panelVisible || drawerOpen ? "Hide details" : "Show details"}>
+              <IconButton
+                aria-label="Session details"
+                variant="ghost"
+                size="sm"
+                color="fg.muted"
+                onClick={() => (wide ? togglePanel() : setDrawerOpen(true))}
+              >
+                {panelVisible ? <PanelRightClose /> : <PanelRightOpen />}
+              </IconButton>
+            </Tooltip>
+          </HStack>
         </HStack>
-      </HStack>
+        <HStack hideFrom="md" px="2" pb="2" gap="1">
+          <Box flex="1" minW="0">
+            {tabs}
+          </Box>
+          {createButton}
+        </HStack>
+      </Stack>
 
       {/* Canvas + details */}
-      <Flex flex="1" minH="0" gap="2" pb="2" pe="2">
+      <Flex flex="1" minH="0" gap="2" pb={{ base: "0", md: "2" }} pe={{ base: "0", md: "2" }}>
         <Box
           flex="1"
           minW="0"
           bg="bg.panel"
-          rounded="2xl"
-          borderWidth="1px"
+          rounded={{ base: "none", md: "2xl" }}
+          borderWidth={{ base: "0", md: "1px" }}
           borderColor="border.muted"
           overflowY="auto"
           position="relative"
@@ -246,8 +270,22 @@ export function SessionWorkspace(props: SessionWorkspaceProps) {
         )}
       </Flex>
 
+      {/* Phones: thumb-reachable recording controls */}
+      <Box
+        hideFrom="md"
+        flexShrink={0}
+        px="3"
+        pt="3"
+        pb="calc(env(safe-area-inset-bottom) + 12px)"
+        bg="bg.panel"
+        borderTopWidth="1px"
+        borderColor="border.muted"
+      >
+        <RecordControls scribe={scribe} layout="bar" />
+      </Box>
+
       {!wide && (
-        <Drawer.Root open={drawerOpen} onOpenChange={(e) => setDrawerOpen(e.open)} size="sm">
+        <Drawer.Root open={drawerOpen} onOpenChange={(e) => setDrawerOpen(e.open)} size={{ base: "full", sm: "sm" }}>
           <Portal>
             <Drawer.Backdrop />
             <Drawer.Positioner>
