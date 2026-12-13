@@ -36,7 +36,17 @@ export async function POST(_req: Request, ctx: RouteContext<"/api/recordings/[id
   try {
     const provider = getTranscriptionProvider();
     const audio = await downloadRecording(supabase, recording.storage_path);
-    const result = await provider.transcribe({ audio, mimeType: recording.mime_type, language: session.language });
+    let result = await provider.transcribe({ audio, mimeType: recording.mime_type, language: session.language });
+    // Nothing recognised in a single-language session: the consultation may be in the other
+    // language, so retry once with English + Spanish code-switching.
+    if (!result.fullText.trim() && session.language !== "multi") {
+      result = await provider.transcribe({ audio, mimeType: recording.mime_type, language: "multi" });
+    }
+    if (!result.fullText.trim()) {
+      throw new Error(
+        "No speech was detected in this recording. Check that the right microphone is selected and not muted, and that the session language matches the consultation, then record again.",
+      );
+    }
 
     // Replace any earlier transcript of this recording (retry).
     await supabase.from("transcripts").delete().eq("recording_id", id);

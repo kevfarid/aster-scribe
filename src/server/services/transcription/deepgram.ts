@@ -14,7 +14,10 @@ interface DeepgramResponse {
   metadata?: { duration?: number };
   results?: {
     utterances?: DeepgramUtterance[];
-    channels?: { detected_language?: string; alternatives?: { transcript?: string }[] }[];
+    channels?: {
+      detected_language?: string;
+      alternatives?: { transcript?: string; words?: { start: number; end: number; speaker?: number }[] }[];
+    }[];
   };
 }
 
@@ -61,8 +64,18 @@ export class DeepgramProvider implements TranscriptionProvider {
       }));
 
     const channel = json.results?.channels?.[0];
-    const fullText =
-      segments.map((s) => s.text).join(" ") || channel?.alternatives?.[0]?.transcript || "";
+    const alt = channel?.alternatives?.[0];
+    // Utterances can be missing even when words were recognised: keep the text as one segment.
+    if (segments.length === 0 && alt?.transcript?.trim()) {
+      const words = alt.words ?? [];
+      segments.push({
+        speaker: words[0]?.speaker ?? 0,
+        start: Math.round((words[0]?.start ?? 0) * 100) / 100,
+        end: Math.round((words.at(-1)?.end ?? json.metadata?.duration ?? 0) * 100) / 100,
+        text: alt.transcript.trim(),
+      });
+    }
+    const fullText = segments.map((s) => s.text).join(" ");
 
     return {
       provider: this.name,
