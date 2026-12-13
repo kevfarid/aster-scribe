@@ -1,13 +1,23 @@
 "use client";
 
 import { Box, Flex } from "@chakra-ui/react";
-import { useEffect, useState } from "react";
+import { usePathname } from "next/navigation";
 import type { SessionListItem } from "@/lib/types";
-import { Sidebar } from "./Sidebar";
+import { NavRail } from "./NavRail";
+import { SessionList } from "./SessionList";
+import { ShellProvider, useShell } from "./ShellContext";
 
-const STORAGE_KEY = "aster.sidebar.collapsed";
+const SESSION_DETAIL = /^\/sessions\/[^/]+$/;
 
-export function AppShell({
+export function AppShell(props: { children: React.ReactNode; sessions: SessionListItem[]; userEmail: string }) {
+  return (
+    <ShellProvider>
+      <ShellLayout {...props} />
+    </ShellProvider>
+  );
+}
+
+function ShellLayout({
   children,
   sessions,
   userEmail,
@@ -16,26 +26,30 @@ export function AppShell({
   sessions: SessionListItem[];
   userEmail: string;
 }) {
-  const [collapsed, setCollapsed] = useState(false);
-
-  useEffect(() => {
-    // Restore the persisted preference after hydration.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setCollapsed(localStorage.getItem(STORAGE_KEY) === "1");
-  }, []);
-
-  const toggle = () => {
-    setCollapsed((c) => {
-      localStorage.setItem(STORAGE_KEY, c ? "0" : "1");
-      return !c;
-    });
-  };
+  const pathname = usePathname();
+  const { listOpen } = useShell();
+  const inSessions = pathname === "/sessions" || pathname.startsWith("/sessions/");
+  // The session workspace lays out its own toolbar, canvas and side panel.
+  const ownsLayout = SESSION_DETAIL.test(pathname);
 
   return (
-    <Flex h="100dvh" overflow="hidden">
-      <Sidebar collapsed={collapsed} onToggle={toggle} sessions={sessions} userEmail={userEmail} />
-      <Box as="main" flex="1" minW="0" overflow="auto">
-        {children}
+    <Flex h="100dvh" overflow="hidden" bg="bg.sidebar">
+      <NavRail userEmail={userEmail} />
+      {inSessions && listOpen && (
+        <Box display={{ base: "none", lg: "block" }} h="full">
+          <SessionList sessions={sessions} />
+        </Box>
+      )}
+      <Box as="main" flex="1" minW="0" h="full" ps={{ base: "0", lg: inSessions && listOpen ? "1" : "0" }}>
+        {ownsLayout ? (
+          children
+        ) : (
+          <Box h="full" py="2" pe="2">
+            <Box h="full" bg="bg.panel" rounded="2xl" borderWidth="1px" borderColor="border.muted" overflow="auto">
+              {children}
+            </Box>
+          </Box>
+        )}
       </Box>
     </Flex>
   );

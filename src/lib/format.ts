@@ -22,6 +22,10 @@ export function formatTime(iso: string) {
   return new Intl.DateTimeFormat("en", { hour: "numeric", minute: "2-digit" }).format(new Date(iso));
 }
 
+export function formatShortDate(iso: string) {
+  return new Intl.DateTimeFormat("en", { day: "numeric", month: "short" }).format(new Date(iso));
+}
+
 export function formatDateTime(iso: string) {
   return new Intl.DateTimeFormat("en", { dateStyle: "medium", timeStyle: "short" }).format(new Date(iso));
 }

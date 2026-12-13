@@ -375,14 +375,10 @@ export function DocumentEditor({
       {!isFinal && editor && <Toolbar editor={editor} disabled={!editable} />}
 
       {/* Document */}
-      <Box px={{ base: "4", md: "6" }} py="4" flex="1">
+      <Box px={{ base: "4", md: "6" }} py="4" flex="1" w="full" maxW="4xl" mx="auto">
         <Box
-          bg="bg.panel"
-          borderWidth="1px"
-          borderColor="border.muted"
-          rounded="xl"
-          px={{ base: "5", md: "10" }}
-          py={{ base: "5", md: "8" }}
+          px={{ base: "1", md: "4" }}
+          py={{ base: "3", md: "4" }}
           minH="md"
           position="relative"
           css={{
@@ -459,8 +455,8 @@ export function DocumentEditor({
           pb="4"
           pt="2"
           bgGradient="to-t"
-          gradientFrom="bg.canvas"
-          gradientVia="bg.canvas"
+          gradientFrom="bg.panel"
+          gradientVia="bg.panel"
           gradientTo="transparent"
         >
           {ai && <AiResultPanel run={ai} onAccept={acceptAi} onDiscard={discardAi} onRetry={() => runAi(ai.action, ai.instruction, ai.label, ai.range)} />}
