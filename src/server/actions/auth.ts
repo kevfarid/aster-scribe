@@ -13,24 +13,25 @@ const credentials = z.object({
 
 export type AuthState = { error?: string; message?: string } | undefined;
 
-export async function signIn(_prev: AuthState, formData: FormData): Promise<AuthState> {
+/**
+ * One-step email access: signs in, or creates the account when the email is new.
+ * Email confirmation is off in Supabase, so sign-up returns a session directly.
+ */
+export async function continueWithEmail(_prev: AuthState, formData: FormData): Promise<AuthState> {
   const parsed = credentials.safeParse(Object.fromEntries(formData));
   if (!parsed.success) return { error: parsed.error.issues[0]?.message };
   const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword(parsed.data);
-  if (error) return { error: error.message };
-  redirect("/sessions");
-}
 
-export async function signUp(_prev: AuthState, formData: FormData): Promise<AuthState> {
-  const parsed = credentials.safeParse(Object.fromEntries(formData));
-  if (!parsed.success) return { error: parsed.error.issues[0]?.message };
-  const supabase = await createClient();
+  const signIn = await supabase.auth.signInWithPassword(parsed.data);
+  if (!signIn.error) redirect("/sessions");
+  if (signIn.error.code !== "invalid_credentials") return { error: signIn.error.message };
+
   const origin = (await headers()).get("origin") ?? "";
   const { data, error } = await supabase.auth.signUp({
     ...parsed.data,
     options: { emailRedirectTo: `${origin}/auth/callback` },
   });
+  if (error?.code === "user_already_exists") return { error: "Incorrect password for this email." };
   if (error) return { error: error.message };
   if (!data.session) return { message: "Check your email to confirm your account, then sign in." };
   redirect("/sessions");

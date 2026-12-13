@@ -1,11 +1,11 @@
 "use client";
 
-import { Alert, Button, Field, Input, Stack, Tabs } from "@chakra-ui/react";
+import { Alert, Button, Field, Input, Stack } from "@chakra-ui/react";
 import { useActionState } from "react";
-import { signIn, signUp, type AuthState } from "@/server/actions/auth";
+import { continueWithEmail, type AuthState } from "@/server/actions/auth";
 
-function CredentialsForm({ mode }: { mode: "signin" | "signup" }) {
-  const [state, action, pending] = useActionState<AuthState, FormData>(mode === "signin" ? signIn : signUp, undefined);
+export function LoginForm() {
+  const [state, action, pending] = useActionState<AuthState, FormData>(continueWithEmail, undefined);
   return (
     <form action={action}>
       <Stack gap="4">
@@ -27,35 +27,13 @@ function CredentialsForm({ mode }: { mode: "signin" | "signup" }) {
         </Field.Root>
         <Field.Root required>
           <Field.Label>Password</Field.Label>
-          <Input
-            name="password"
-            type="password"
-            autoComplete={mode === "signin" ? "current-password" : "new-password"}
-            minLength={8}
-          />
-          {mode === "signup" && <Field.HelperText>At least 8 characters.</Field.HelperText>}
+          <Input name="password" type="password" autoComplete="current-password" minLength={8} />
+          <Field.HelperText>New here? Your account is created automatically.</Field.HelperText>
         </Field.Root>
         <Button type="submit" loading={pending} width="full">
-          {mode === "signin" ? "Sign in" : "Create account"}
+          Continue
         </Button>
       </Stack>
     </form>
-  );
-}
-
-export function LoginForm() {
-  return (
-    <Tabs.Root defaultValue="signin" variant="enclosed" fitted>
-      <Tabs.List mb="5">
-        <Tabs.Trigger value="signin">Sign in</Tabs.Trigger>
-        <Tabs.Trigger value="signup">Create account</Tabs.Trigger>
-      </Tabs.List>
-      <Tabs.Content value="signin">
-        <CredentialsForm mode="signin" />
-      </Tabs.Content>
-      <Tabs.Content value="signup">
-        <CredentialsForm mode="signup" />
-      </Tabs.Content>
-    </Tabs.Root>
   );
 }
