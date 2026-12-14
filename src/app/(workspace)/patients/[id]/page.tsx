@@ -1,10 +1,20 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
 import { PatientDetail } from "@/components/patients/PatientDetail";
+import { PageLoading } from "@/components/shell/ShellSkeleton";
 import { uuid } from "@/lib/schemas";
 import type { Patient, SessionListItem } from "@/lib/types";
 import { requireUser } from "@/server/auth";
 
-export default async function PatientPage({ params }: PageProps<"/patients/[id]">) {
+export default function PatientPage(props: PageProps<"/patients/[id]">) {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <Patient {...props} />
+    </Suspense>
+  );
+}
+
+async function Patient({ params }: PageProps<"/patients/[id]">) {
   const { id } = await params;
   if (!uuid.safeParse(id).success) notFound();
   const { supabase } = await requireUser();

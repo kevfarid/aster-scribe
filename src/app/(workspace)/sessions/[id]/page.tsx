@@ -1,10 +1,20 @@
 import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { SessionSkeleton } from "@/components/session/SessionSkeleton";
 import { SessionWorkspace } from "@/components/session/SessionWorkspace";
 import { uuid } from "@/lib/schemas";
 import type { ClinicalDocument, Patient, Recording, Session, Template, Transcript } from "@/lib/types";
 import { requireUser } from "@/server/auth";
 
-export default async function SessionPage({ params }: PageProps<"/sessions/[id]">) {
+export default function SessionPage(props: PageProps<"/sessions/[id]">) {
+  return (
+    <Suspense fallback={<SessionSkeleton />}>
+      <SessionDetail {...props} />
+    </Suspense>
+  );
+}
+
+async function SessionDetail({ params }: PageProps<"/sessions/[id]">) {
   const { id } = await params;
   if (!uuid.safeParse(id).success) notFound();
   const { supabase, user } = await requireUser();

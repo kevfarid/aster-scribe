@@ -1,8 +1,18 @@
+import { Suspense } from "react";
 import { SessionHistory } from "@/components/session/SessionHistory";
+import { PageLoading } from "@/components/shell/ShellSkeleton";
 import type { Session, SessionListItem } from "@/lib/types";
 import { requireUser } from "@/server/auth";
 
-export default async function SessionsPage({ searchParams }: PageProps<"/sessions">) {
+export default function SessionsPage(props: PageProps<"/sessions">) {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <Sessions {...props} />
+    </Suspense>
+  );
+}
+
+async function Sessions({ searchParams }: PageProps<"/sessions">) {
   const { q } = await searchParams;
   const query = typeof q === "string" ? q.trim().slice(0, 200) : "";
   const { supabase } = await requireUser();

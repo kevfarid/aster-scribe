@@ -1,8 +1,18 @@
+import { Suspense } from "react";
 import { PatientsView } from "@/components/patients/PatientsView";
+import { PageLoading } from "@/components/shell/ShellSkeleton";
 import type { Patient } from "@/lib/types";
 import { requireUser } from "@/server/auth";
 
-export default async function PatientsPage() {
+export default function PatientsPage() {
+  return (
+    <Suspense fallback={<PageLoading />}>
+      <Patients />
+    </Suspense>
+  );
+}
+
+async function Patients() {
   const { supabase } = await requireUser();
   const [{ data: patients }, { data: counts }] = await Promise.all([
     supabase.from("patients").select("*").order("full_name").returns<Patient[]>(),

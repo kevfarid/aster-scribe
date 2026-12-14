@@ -1,13 +1,14 @@
 "use client";
 
 import { Spinner } from "@chakra-ui/react";
-import { AudioLines, LayoutTemplate, type LucideIcon, Users } from "lucide-react";
+import { AudioLines, LayoutTemplate, type LucideIcon, Radio, Users } from "lucide-react";
 import { useLinkStatus } from "next/link";
 
 export const NAV = [
   { href: "/sessions", label: "Sessions", icon: AudioLines },
   { href: "/patients", label: "Patients", icon: Users },
   { href: "/templates", label: "Templates", icon: LayoutTemplate },
+  { href: "/ambient", label: "Ambient", icon: Radio },
 ];
 
 export const isActive = (pathname: string, href: string) => pathname === href || pathname.startsWith(`${href}/`);

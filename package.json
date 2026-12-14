@@ -11,6 +11,7 @@
   "dependencies": {
     "@ai-sdk/openai": "^4.0.134",
     "@chakra-ui/react": "^3.38.0",
+    "@corti/ambient-web": "^0.9.1",
     "@emotion/cache": "^11.14.0",
     "@emotion/react": "^11.14.0",
     "@supabase/ssr": "^0.12.7",
