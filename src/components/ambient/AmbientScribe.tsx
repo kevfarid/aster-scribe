@@ -2,11 +2,12 @@
 
 import { Alert, Badge, Box, Button, Container, HStack, Input, InputGroup, Spinner, Stack, Text } from "@chakra-ui/react";
 import type { CortiAmbient, ErrorEventDetail, RecordingStateChangedEventDetail, TranscriptEventDetail } from "@corti/ambient-web";
-import { Check, FileText, LayoutTemplate, RefreshCw, Search } from "lucide-react";
+import { Check, FileText, LayoutTemplate, Search, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "@/components/common/PageHeader";
 import { ProgressBar, TextSkeleton } from "@/components/common/Pending";
 import { Surface } from "@/components/ui/surface";
+import { Tooltip } from "@/components/ui/tooltip";
 import { toaster } from "@/components/ui/toaster";
 import type { CortiTemplate } from "@/server/services/corti";
 
@@ -203,6 +204,8 @@ export function AmbientScribe({
   const lines = [...finals, ...interim];
   const waiting = processing || generating;
   const busy = recordingState !== "stopped" || waiting;
+  /** The note is generated automatically on stop; this allows a retry or another template. */
+  const canGenerate = finals.length > 0 && !!templateId && !busy;
 
   return (
     <Container maxW="4xl" py={{ base: "6", md: "10" }}>
@@ -344,9 +347,24 @@ export function AmbientScribe({
 
         <Surface p={{ base: "4", md: "5" }} position="relative" overflow="hidden">
           <ProgressBar active={recordingState === "recording"} />
-          <Text textStyle="sm" fontWeight="semibold" mb="3">
-            Live transcript
-          </Text>
+          <HStack justify="space-between" gap="3" mb="3" wrap="wrap">
+            <Text textStyle="sm" fontWeight="semibold">
+              Live transcript
+            </Text>
+            <Tooltip
+              content={
+                canGenerate
+                  ? `Write the note with “${template?.name ?? "this template"}”`
+                  : busy
+                    ? "Wait for the recording to finish processing"
+                    : "Record the consultation first"
+              }
+            >
+              <Button size="sm" onClick={() => void generate()} disabled={!canGenerate} loading={generating}>
+                <Sparkles size={16} /> {note ? "Regenerate note" : "Generate note"}
+              </Button>
+            </Tooltip>
+          </HStack>
           {lines.length === 0 ? (
             <Text color="fg.muted" textStyle="sm">
               Press record and start the consultation. Speech appears here as it is transcribed.
@@ -404,14 +422,6 @@ export function AmbientScribe({
               </Stack>
             )}
           </Surface>
-        )}
-
-        {note && !generating && (
-          <HStack>
-            <Button variant="outline" size="sm" onClick={() => void generate()}>
-              <RefreshCw size={16} /> Regenerate with this template
-            </Button>
-          </HStack>
         )}
       </Stack>
     </Container>
