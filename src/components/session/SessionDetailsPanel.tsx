@@ -9,22 +9,25 @@ import {
   Languages,
   LayoutTemplate,
   Lock,
+  Mic,
   ShieldAlert,
   ShieldCheck,
   Timer,
   Trash2,
+  Upload,
 } from "lucide-react";
 import { useState } from "react";
 import { ConfirmDialog } from "@/components/common/ConfirmDialog";
 import type { DocumentsState } from "@/components/documents/useDocuments";
 import { formatDateTime, formatDuration, LANGUAGE_LABEL, STATUS_META } from "@/lib/format";
-import type { Patient, Session, SessionLanguage } from "@/lib/types";
+import type { Patient, Recording, Session, SessionLanguage } from "@/lib/types";
 import { deleteSession } from "@/server/actions/sessions";
 import { PatientPicker } from "./PatientPicker";
+import { RECORDING_STATUS } from "./RecordingsList";
 
 export type SessionPatch = Partial<Pick<Session, "title" | "patient_id" | "language">>;
 
-function PanelCard({ title, children }: { title: string; children: React.ReactNode }) {
+function PanelCard({ title, count, children }: { title: string; count?: number; children: React.ReactNode }) {
   return (
     <Collapsible.Root defaultOpen asChild>
       <Box bg="bg.panel" rounded="2xl" borderWidth="1px" borderColor="border.muted" px="4" py="3">
@@ -37,9 +40,16 @@ function PanelCard({ title, children }: { title: string; children: React.ReactNo
             py="1"
             css={{ "&[data-state=closed] svg": { transform: "rotate(-90deg)" } }}
           >
-            <Text textStyle="sm" fontWeight="semibold">
-              {title}
-            </Text>
+            <HStack gap="2">
+              <Text textStyle="sm" fontWeight="semibold">
+                {title}
+              </Text>
+              {count != null && (
+                <Badge size="xs" variant="subtle">
+                  {count}
+                </Badge>
+              )}
+            </HStack>
             <Box color="fg.muted">
               <ChevronDown size={16} style={{ transition: "transform 0.15s" }} />
             </Box>
@@ -120,6 +130,10 @@ export function SessionDetailsPanel({
   onCreateNote,
   onOpenNote,
   noteTabActive,
+  recordings,
+  onOpenRecording,
+  onUpload,
+  captureBusy,
 }: {
   session: Session;
   patients: Patient[];
@@ -131,6 +145,10 @@ export function SessionDetailsPanel({
   onCreateNote: () => void;
   onOpenNote: (id: string) => void;
   noteTabActive: boolean;
+  recordings: Recording[];
+  onOpenRecording: (id: string) => void;
+  onUpload: () => void;
+  captureBusy: boolean;
 }) {
   const [confirmDelete, setConfirmDelete] = useState(false);
   const status = STATUS_META[session.status];
@@ -211,6 +229,44 @@ export function SessionDetailsPanel({
             </Menu.Positioner>
           </Portal>
         </Menu.Root>
+      </PanelCard>
+
+      <PanelCard title="Recordings" count={recordings.length}>
+        {recordings.map((r, i) => (
+          <ActionRow key={r.id} icon={<Mic size={15} />} onClick={() => onOpenRecording(r.id)}>
+            <HStack justify="space-between" gap="2">
+              <Text truncate>
+                Recording {i + 1}
+                <Text as="span" color="fg.muted" fontVariantNumeric="tabular-nums">
+                  {" · "}
+                  {formatDuration(r.duration_seconds ?? 0)}
+                </Text>
+              </Text>
+              <Text
+                as="span"
+                textStyle="xs"
+                flexShrink={0}
+                color={r.status === "transcribed" ? "fg.subtle" : `${RECORDING_STATUS[r.status].palette}.fg`}
+              >
+                {r.status === "transcribing" ? (
+                  <HStack as="span" gap="1">
+                    <Spinner size="xs" /> Transcribing…
+                  </HStack>
+                ) : (
+                  RECORDING_STATUS[r.status].label
+                )}
+              </Text>
+            </HStack>
+          </ActionRow>
+        ))}
+        {recordings.length === 0 && (
+          <Text textStyle="xs" color="fg.subtle" py="1">
+            No audio yet. Press Transcribe to record, or upload a file.
+          </Text>
+        )}
+        <ActionRow icon={<Upload size={15} />} onClick={onUpload} disabled={captureBusy}>
+          Upload an audio file
+        </ActionRow>
       </PanelCard>
 
       <PanelCard title="Notes">

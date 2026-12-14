@@ -1,73 +1,76 @@
 "use client";
 
-import { Box, Button, Collapsible, HStack, Spinner, Stack, Text } from "@chakra-ui/react";
-import { AudioLines, ChevronDown, Clock, ShieldAlert, Upload } from "lucide-react";
+import { Badge, Box, Button, HStack, Spinner, Stack, Text } from "@chakra-ui/react";
+import { AudioLines, Clock, ShieldAlert, Upload } from "lucide-react";
 import { formatDuration } from "@/lib/format";
 import type { Recording, Transcript } from "@/lib/types";
 import { RecordingsList } from "./RecordingsList";
-import { TranscriptView } from "./TranscriptView";
 import type { ScribeState } from "./useScribe";
 
 const BARS = 32;
 
-/** Centre canvas for the Transcript tab: live capture state, transcript and recordings. */
+/** Centre canvas for the Transcript tab: live capture state, then each recording with its audio and transcript. */
 export function TranscriptPane({
   scribe,
   transcripts,
   onTranscriptsChange,
   recordings,
   onRecordingsChange,
+  focusedRecordingId,
 }: {
   scribe: ScribeState;
   transcripts: Transcript[];
   onTranscriptsChange: React.Dispatch<React.SetStateAction<Transcript[]>>;
   recordings: Recording[];
   onRecordingsChange: React.Dispatch<React.SetStateAction<Recording[]>>;
+  focusedRecordingId: string | null;
 }) {
   const hasTranscript = transcripts.some((t) => t.segments.length > 0);
+  const hasContent = recordings.length > 0 || hasTranscript;
   const live = scribe.active || scribe.busy;
 
   return (
     <Stack gap="6" maxW="3xl" mx="auto" w="full" px={{ base: "4", md: "8" }} py={{ base: "6", md: "10" }} minH="full">
       {live ? (
-        <LiveState scribe={scribe} compact={hasTranscript} />
+        <LiveState scribe={scribe} compact={hasContent} />
       ) : (
-        !hasTranscript && <IdleState scribe={scribe} />
+        !hasContent && <IdleState scribe={scribe} />
       )}
 
-      {hasTranscript && <TranscriptView transcripts={transcripts} onTranscriptsChange={onTranscriptsChange} />}
-
-      {recordings.length > 0 && (
-        <Collapsible.Root defaultOpen={recordings.some((r) => r.status === "failed")}>
-          <Collapsible.Trigger asChild>
-            <HStack
-              as="button"
-              gap="1.5"
-              textStyle="sm"
-              fontWeight="medium"
-              color="fg.muted"
-              cursor="pointer"
-              _hover={{ color: "fg" }}
-              css={{ "&[data-state=closed] svg": { transform: "rotate(-90deg)" } }}
-            >
-              <ChevronDown size={14} style={{ transition: "transform 0.15s" }} />
-              Recordings ({recordings.length})
+      {hasContent && (
+        <Stack gap="3">
+          <HStack justify="space-between" gap="2">
+            <HStack gap="2">
+              <Text textStyle="md" fontWeight="semibold">
+                {recordings.length > 0 ? "Recordings" : "Transcript"}
+              </Text>
+              {recordings.length > 0 && (
+                <Badge size="sm" variant="subtle">
+                  {recordings.length}
+                </Badge>
+              )}
             </HStack>
-          </Collapsible.Trigger>
-          <Collapsible.Content>
-            <Box pt="3">
-              <RecordingsList
-                recordings={recordings}
-                busy={scribe.busy}
-                onRetry={scribe.retry}
-                onDeleted={(id) => {
-                  onRecordingsChange((rs) => rs.filter((r) => r.id !== id));
-                  onTranscriptsChange((ts) => ts.filter((t) => t.recording_id !== id));
-                }}
-              />
-            </Box>
-          </Collapsible.Content>
-        </Collapsible.Root>
+            <Button size="xs" variant="ghost" color="fg.muted" onClick={scribe.upload} disabled={live}>
+              <Upload /> Upload audio
+            </Button>
+          </HStack>
+          <RecordingsList
+            recordings={recordings}
+            transcripts={transcripts}
+            onTranscriptsChange={onTranscriptsChange}
+            busy={scribe.busy}
+            onRetry={scribe.retry}
+            focusedId={focusedRecordingId}
+            onDeleted={(id) => {
+              onRecordingsChange((rs) => rs.filter((r) => r.id !== id));
+              onTranscriptsChange((ts) => ts.filter((t) => t.recording_id !== id));
+            }}
+          />
+          <Text textStyle="xs" color="fg.subtle">
+            Audio is kept in private storage only you can access. Click a timestamp to hear that moment. Automatic transcription can
+            mishear words or speakers, so check key facts.
+          </Text>
+        </Stack>
       )}
     </Stack>
   );
@@ -89,8 +92,8 @@ function IdleState({ scribe }: { scribe: ScribeState }) {
   return (
     <CenterMessage icon={<AudioLines size={40} strokeWidth={1.5} />} title="Ready to transcribe">
       <Text color="fg.muted" textStyle="sm" maxW="sm">
-        Press Transcribe to record the consultation, or upload an audio file from its menu. The transcript appears here when you end
-        the recording.
+        Press Transcribe to record the consultation, or upload an audio file from its menu. Each recording and its transcript
+        appear here.
       </Text>
       {!scribe.hasConsent && (
         <HStack gap="1.5" color="orange.fg" textStyle="xs">

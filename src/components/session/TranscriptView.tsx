@@ -1,7 +1,6 @@
 "use client";
 
-import { Badge, Box, createSlotRecipeContext, type HTMLChakraProps, EmptyState, HStack, NativeSelect, Stack, Text, VStack } from "@chakra-ui/react";
-import { AudioLines } from "lucide-react";
+import { Badge, Box, createSlotRecipeContext, type HTMLChakraProps, HStack, NativeSelect, Stack, Text } from "@chakra-ui/react";
 import { toaster } from "@/components/ui/toaster";
 import { formatTimestamp } from "@/lib/format";
 import type { Transcript } from "@/lib/types";
@@ -23,95 +22,89 @@ function roleOf(label: string): "clinician" | "patient" | "other" {
   return "other";
 }
 
-export function TranscriptView({
-  transcripts,
-  onTranscriptsChange,
+/**
+ * One transcript: speaker roles and its segments. With onSeek, each timestamp
+ * jumps the recording's audio there, and currentTime highlights the segment
+ * being played.
+ */
+export function TranscriptSegments({
+  transcript: t,
+  onChange,
+  onSeek,
+  currentTime,
 }: {
-  transcripts: Transcript[];
-  onTranscriptsChange: (t: Transcript[]) => void;
+  transcript: Transcript;
+  onChange: (t: Transcript) => void;
+  onSeek?: (seconds: number) => void;
+  currentTime?: number | null;
 }) {
-  if (transcripts.length === 0 || transcripts.every((t) => t.segments.length === 0)) {
-    return (
-      <EmptyState.Root size="sm" py="10">
-        <EmptyState.Content>
-          <EmptyState.Indicator>
-            <AudioLines />
-          </EmptyState.Indicator>
-          <VStack textAlign="center">
-            <EmptyState.Title>No transcript yet</EmptyState.Title>
-            <EmptyState.Description>
-              Record the consultation and the transcript appears here, with each speaker labelled.
-            </EmptyState.Description>
-          </VStack>
-        </EmptyState.Content>
-      </EmptyState.Root>
-    );
-  }
+  const speakers = [...new Set(t.segments.map((s) => s.speaker))].sort();
+  const label = (n: number) => t.speaker_labels[String(n)] ?? `Speaker ${n + 1}`;
 
-  const relabel = async (t: Transcript, speaker: number, label: string) => {
-    const labels = { ...t.speaker_labels, [String(speaker)]: label };
-    onTranscriptsChange(transcripts.map((x) => (x.id === t.id ? { ...x, speaker_labels: labels } : x)));
+  const relabel = async (speaker: number, value: string) => {
+    const labels = { ...t.speaker_labels, [String(speaker)]: value };
+    onChange({ ...t, speaker_labels: labels });
     const res = await updateSpeakerLabels(t.id, labels);
     if (!res.ok) toaster.error({ title: "Could not update speaker", description: res.error });
   };
 
   return (
-    <Stack gap="6">
-      {transcripts.map((t, idx) => {
-        const speakers = [...new Set(t.segments.map((s) => s.speaker))].sort();
-        const label = (n: number) => t.speaker_labels[String(n)] ?? `Speaker ${n + 1}`;
-        return (
-          <Stack key={t.id} gap="3">
-            <HStack justify="space-between" wrap="wrap" gap="2">
-              <HStack gap="2">
-                <Text textStyle="xs" fontWeight="semibold" color="fg.muted" textTransform="uppercase" letterSpacing="0.05em">
-                  {transcripts.length > 1 ? `Recording ${idx + 1}` : "Transcript"}
-                </Text>
-                {t.provider === "mock" && (
-                  <Badge size="xs" colorPalette="orange" variant="subtle">
-                    Synthetic demo transcript
-                  </Badge>
-                )}
-              </HStack>
-              <HStack gap="2" wrap="wrap">
-                {speakers.map((n) => (
-                  <HStack key={n} gap="1" textStyle="xs" color="fg.muted">
-                    <Text>Speaker {n + 1}:</Text>
-                    <NativeSelect.Root size="xs" width="auto" variant="subtle">
-                      <NativeSelect.Field
-                        aria-label={`Role of speaker ${n + 1}`}
-                        value={ROLE_OPTIONS.includes(label(n)) ? label(n) : "Other"}
-                        onChange={(e) => relabel(t, n, e.target.value)}
-                      >
-                        {ROLE_OPTIONS.map((o) => (
-                          <option key={o}>{o}</option>
-                        ))}
-                      </NativeSelect.Field>
-                      <NativeSelect.Indicator />
-                    </NativeSelect.Root>
-                  </HStack>
+    <Stack gap="3">
+      <HStack gap="2" wrap="wrap">
+        {speakers.map((n) => (
+          <HStack key={n} gap="1" textStyle="xs" color="fg.muted">
+            <Text>Speaker {n + 1}:</Text>
+            <NativeSelect.Root size="xs" width="auto" variant="subtle">
+              <NativeSelect.Field
+                aria-label={`Role of speaker ${n + 1}`}
+                value={ROLE_OPTIONS.includes(label(n)) ? label(n) : "Other"}
+                onChange={(e) => relabel(n, e.target.value)}
+              >
+                {ROLE_OPTIONS.map((o) => (
+                  <option key={o}>{o}</option>
                 ))}
-              </HStack>
-            </HStack>
-            <Box>
-              {t.segments.map((s, i) => (
-                <Segment key={i} tone={roleOf(label(s.speaker))}>
-                  <Box minW="0">
-                    <SegmentMeta>
-                      <SegmentSpeaker>{label(s.speaker)}</SegmentSpeaker>
-                      <SegmentTime>{formatTimestamp(s.start)}</SegmentTime>
-                    </SegmentMeta>
-                    <SegmentText>{s.text}</SegmentText>
-                  </Box>
-                </Segment>
-              ))}
-            </Box>
-          </Stack>
-        );
-      })}
-      <Text textStyle="xs" color="fg.subtle">
-        Automatic transcription can mishear words or speakers. Check key facts against your own recollection.
-      </Text>
+              </NativeSelect.Field>
+              <NativeSelect.Indicator />
+            </NativeSelect.Root>
+          </HStack>
+        ))}
+        {t.provider === "mock" && (
+          <Badge size="xs" colorPalette="orange" variant="subtle">
+            Synthetic demo transcript
+          </Badge>
+        )}
+      </HStack>
+      <Box>
+        {t.segments.map((s, i) => {
+          const active = currentTime != null && currentTime >= s.start && currentTime < s.end;
+          return (
+            <Segment key={i} tone={roleOf(label(s.speaker))} bg={active ? "brand.subtle" : undefined}>
+              <Box minW="0">
+                <SegmentMeta>
+                  <SegmentSpeaker>{label(s.speaker)}</SegmentSpeaker>
+                  {onSeek ? (
+                    <SegmentTime
+                      asChild
+                      cursor="pointer"
+                      rounded="sm"
+                      px="1"
+                      mx="-1"
+                      _hover={{ color: "brand.fg", bg: "brand.subtle" }}
+                    >
+                      <button type="button" title="Play from here" onClick={() => onSeek(s.start)}>
+                        {formatTimestamp(s.start)}
+                      </button>
+                    </SegmentTime>
+                  ) : (
+                    <SegmentTime>{formatTimestamp(s.start)}</SegmentTime>
+                  )}
+                </SegmentMeta>
+                <SegmentText>{s.text}</SegmentText>
+              </Box>
+            </Segment>
+          );
+        })}
+      </Box>
     </Stack>
   );
 }

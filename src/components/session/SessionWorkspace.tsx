@@ -29,6 +29,7 @@ import { ConsentDialog } from "./ConsentDialog";
 import { ContextPanel } from "./ContextPanel";
 import { PatientPicker } from "./PatientPicker";
 import { RecordControls } from "./RecordControls";
+import { recordingAnchor } from "./RecordingsList";
 import { SessionDetailsPanel, type SessionPatch } from "./SessionDetailsPanel";
 import { TranscriptPane } from "./TranscriptPane";
 import { useScribe } from "./useScribe";
@@ -62,6 +63,7 @@ export function SessionWorkspace(props: SessionWorkspaceProps) {
   const [transcripts, setTranscripts] = useState(props.initialTranscripts);
   const [tab, setTab] = useState<Tab>(props.initialDocuments.length ? "note" : "transcript");
   const [createOpen, setCreateOpen] = useState(false);
+  const [focusedRecording, setFocusedRecording] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const docs = useDocuments(session, props.initialDocuments, () => setSession((s) => ({ ...s, status: "documented" })));
@@ -108,6 +110,15 @@ export function SessionWorkspace(props: SessionWorkspaceProps) {
     setDrawerOpen(false);
   };
 
+  const openRecording = (id: string) => {
+    setTab("transcript");
+    setDrawerOpen(false);
+    setFocusedRecording(id);
+    // Wait for the tab to show (and the drawer to close) before scrolling.
+    setTimeout(() => document.getElementById(recordingAnchor(id))?.scrollIntoView({ behavior: "smooth", block: "start" }), 50);
+    setTimeout(() => setFocusedRecording((cur) => (cur === id ? null : cur)), 1800);
+  };
+
   const details = (
     <SessionDetailsPanel
       session={session}
@@ -123,6 +134,13 @@ export function SessionWorkspace(props: SessionWorkspaceProps) {
       }}
       onOpenNote={openNote}
       noteTabActive={tab === "note"}
+      recordings={recordings}
+      onOpenRecording={openRecording}
+      onUpload={() => {
+        setDrawerOpen(false);
+        scribe.upload();
+      }}
+      captureBusy={scribe.active || scribe.busy}
     />
   );
 
@@ -255,6 +273,7 @@ export function SessionWorkspace(props: SessionWorkspaceProps) {
               onTranscriptsChange={setTranscripts}
               recordings={recordings}
               onRecordingsChange={setRecordings}
+              focusedRecordingId={focusedRecording}
             />
           </Box>
           <Box flex="1" minH="0" display={tab === "note" ? "block" : "none"}>
