@@ -1,6 +1,6 @@
 "use client";
 
-import { Alert, Badge, Box, Button, Container, HStack, Input, InputGroup, Spinner, Stack, Text } from "@chakra-ui/react";
+import { Alert, Box, Button, Container, HStack, Input, InputGroup, Spinner, Stack, Text } from "@chakra-ui/react";
 import type { CortiAmbient, ErrorEventDetail, RecordingStateChangedEventDetail, TranscriptEventDetail } from "@corti/ambient-web";
 import { Check, FileText, LayoutTemplate, Search, Sparkles } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -9,6 +9,7 @@ import { ProgressBar, TextSkeleton } from "@/components/common/Pending";
 import { Surface } from "@/components/ui/surface";
 import { Tooltip } from "@/components/ui/tooltip";
 import { toaster } from "@/components/ui/toaster";
+import { RecorderBar } from "./RecorderBar";
 import type { CortiTemplate } from "@/server/services/corti";
 
 /** One line of the live transcript, as emitted by Corti. */
@@ -44,6 +45,7 @@ export function AmbientScribe({
   const [processing, setProcessing] = useState(false);
   const [finals, setFinals] = useState<Segment[]>([]);
   const [interim, setInterim] = useState<Segment[]>([]);
+  const [audioLevel, setAudioLevel] = useState(0);
   const [note, setNote] = useState<Note | null>(null);
   const [generating, setGenerating] = useState(false);
 
@@ -177,6 +179,10 @@ export function AmbientScribe({
           }
         });
 
+        element.addEventListener("audio-level-changed", (event) => {
+          setAudioLevel((event as CustomEvent<{ audioLevel: number }>).detail.audioLevel ?? 0);
+        });
+
         element.addEventListener("error", (event) => {
           // The DOM types `error` as ErrorEvent; Corti dispatches a CustomEvent.
           const detail = (event as unknown as CustomEvent<ErrorEventDetail>).detail;
@@ -225,34 +231,13 @@ export function AmbientScribe({
       )}
 
       <Stack gap="6">
-        <Surface p={{ base: "4", md: "5" }}>
-          <HStack justify="space-between" gap="4" wrap="wrap">
-            <HStack gap="3" minH="10">
-              {/* Always mounted: the effect needs this ref to insert <corti-ambient>. */}
-              <Box ref={hostRef} display={booting ? "none" : "contents"} />
-              {booting && (
-                <>
-                  <Spinner size="sm" color="brand.fg" />
-                  <Text color="fg.muted" textStyle="sm">
-                    Preparing the microphone…
-                  </Text>
-                </>
-              )}
-            </HStack>
-            <HStack gap="2">
-              {recordingState !== "stopped" && (
-                <Badge colorPalette="red" variant="subtle">
-                  {recordingState === "recording" ? "Recording" : recordingState}
-                </Badge>
-              )}
-              {processing && (
-                <Badge colorPalette="gray" variant="subtle">
-                  <Spinner size="xs" /> Processing audio
-                </Badge>
-              )}
-            </HStack>
-          </HStack>
-        </Surface>
+        <RecorderBar
+          hostRef={hostRef}
+          booting={booting}
+          recordingState={recordingState}
+          processing={processing}
+          audioLevel={audioLevel}
+        />
 
         <Surface p={{ base: "4", md: "5" }}>
           <HStack justify="space-between" gap="3" mb="3" wrap="wrap">
